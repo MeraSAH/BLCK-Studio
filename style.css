@@ -1,0 +1,320 @@
+/* ═══════════════════════════════════════════════
+   BLCK Studio — style.css
+   ═══════════════════════════════════════════════ */
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;900&family=Bebas+Neue&display=swap');
+
+/* ── Variables ── */
+:root {
+  --accent:      #007BFF;
+  --accent-glow: rgba(0,123,255,0.35);
+  --bg:          #000000;
+  --grid-color:  rgba(0,123,255,0.04);
+}
+
+/* ── Base ── */
+* { font-family: 'Inter', sans-serif; box-sizing: border-box; }
+
+body {
+  background: var(--bg);
+  color: #fff;
+  transition: background .8s ease;
+  min-height: 100vh;
+}
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: #000; }
+::-webkit-scrollbar-thumb { background: var(--accent); border-radius: 3px; }
+
+/* ══════════════════════════════════════════════
+   GRID BACKGROUND
+══════════════════════════════════════════════ */
+.bg-grid {
+  background-image:
+    linear-gradient(var(--grid-color) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-color) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+/* ══════════════════════════════════════════════
+   TRUENO MODE — se activa con .trueno-mode en body
+══════════════════════════════════════════════ */
+body.trueno-mode {
+  --accent:      #00d4ff;
+  --accent-glow: rgba(0,212,255,0.35);
+  --bg:          #03080f;
+  --grid-color:  rgba(0,212,255,0.04);
+}
+
+/* Fondo con imágenes TRUENO */
+#truenoBg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 1.2s ease;
+  overflow: hidden;
+}
+#truenoBg.visible { opacity: 1; }
+
+#truenoBg .tb-img {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center top;
+  transition: opacity 1.5s ease;
+}
+#truenoBg .tb-img1 {
+  background-image: url('trueno-bg1.jpg');
+  opacity: 1;
+}
+#truenoBg .tb-img2 {
+  background-image: url('trueno-bg2.jpg');
+  opacity: 0;
+}
+/* overlay oscuro para legibilidad */
+#truenoBg::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(3,8,15,0.82) 0%,
+    rgba(3,8,15,0.65) 40%,
+    rgba(3,8,15,0.88) 100%
+  );
+}
+
+/* Crossfade entre imágenes */
+#truenoBg.img2 .tb-img1 { opacity: 0; }
+#truenoBg.img2 .tb-img2 { opacity: 1; }
+
+/* Grid overlay sobre las imágenes */
+body.trueno-mode .bg-grid {
+  background-image:
+    linear-gradient(rgba(0,212,255,0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,212,255,0.04) 1px, transparent 1px);
+}
+
+/* Lightning decorativo */
+.lightning {
+  display: none;
+  position: fixed;
+  font-size: 9rem;
+  opacity: .06;
+  pointer-events: none;
+  user-select: none;
+  z-index: 1;
+  filter: blur(1px);
+}
+body.trueno-mode .lightning { display: block; }
+
+/* Glows en modo trueno */
+body.trueno-mode .glow-blue {
+  box-shadow: 0 0 40px rgba(0,212,255,.2), 0 0 80px rgba(0,50,120,.15);
+}
+body.trueno-mode .service-card.selected {
+  border-color: #00d4ff;
+  background: rgba(0,212,255,.08);
+  box-shadow: 0 0 20px rgba(0,212,255,.2);
+}
+body.trueno-mode input:focus,
+body.trueno-mode textarea:focus,
+body.trueno-mode select:focus {
+  border-color: #00d4ff !important;
+  box-shadow: 0 0 0 3px rgba(0,212,255,.18);
+}
+body.trueno-mode ::-webkit-scrollbar-thumb { background: #00d4ff; }
+
+/* ══════════════════════════════════════════════
+   Z-INDEX — todo el contenido sobre el bg
+══════════════════════════════════════════════ */
+nav, section, footer { position: relative; z-index: 2; }
+
+/* ══════════════════════════════════════════════
+   ANIMATIONS
+══════════════════════════════════════════════ */
+@keyframes pulse    { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.4;transform:scale(1.4)} }
+@keyframes fadeUp   { from{opacity:0;transform:translateY(24px)} to{opacity:1;transform:translateY(0)} }
+@keyframes slideIn  { from{opacity:0;transform:scale(.97)} to{opacity:1;transform:scale(1)} }
+@keyframes spin     { to { transform:rotate(360deg) } }
+@keyframes flash    { 0%,100%{opacity:.04} 50%{opacity:.12} }
+
+.fade-up  { animation: fadeUp .7s ease forwards; }
+.slide-in { animation: slideIn .35s ease; }
+.delay-1  { animation-delay:.1s;  opacity:0; }
+.delay-2  { animation-delay:.25s; opacity:0; }
+.delay-3  { animation-delay:.4s;  opacity:0; }
+.delay-4  { animation-delay:.55s; opacity:0; }
+
+body.trueno-mode .lightning { animation: flash 3s ease-in-out infinite; }
+
+/* ══════════════════════════════════════════════
+   NAV
+══════════════════════════════════════════════ */
+.pulse-dot::before {
+  content: ''; display: inline-block;
+  width: 8px; height: 8px;
+  background: #22c55e; border-radius: 50%;
+  margin-right: 8px; animation: pulse 1.6s infinite;
+}
+
+/* ══════════════════════════════════════════════
+   HERO BLOB
+══════════════════════════════════════════════ */
+#heroBlob {
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%,-50%);
+  width: 600px; height: 600px;
+  border-radius: 50%;
+  background: rgba(0,100,200,.12);
+  filter: blur(120px);
+  pointer-events: none;
+  transition: background 1s ease;
+}
+body.trueno-mode #heroBlob {
+  background: radial-gradient(ellipse, rgba(0,80,160,.4) 0%, transparent 70%);
+}
+
+/* ══════════════════════════════════════════════
+   CARDS
+══════════════════════════════════════════════ */
+.card {
+  background: rgba(255,255,255,.03);
+  border: 1px solid rgba(255,255,255,.07);
+  transition: border-color .3s, background .3s;
+}
+.card:hover {
+  border-color: rgba(0,123,255,.45);
+  background: rgba(0,123,255,.05);
+}
+
+/* ══════════════════════════════════════════════
+   SERVICE CARDS
+══════════════════════════════════════════════ */
+.service-card {
+  background: rgba(255,255,255,.03);
+  border: 2px solid rgba(255,255,255,.08);
+  transition: border-color .25s, background .25s, transform .2s;
+  cursor: pointer;
+}
+.service-card:hover   { border-color: rgba(0,123,255,.5); transform: translateY(-2px); }
+.service-card.selected {
+  border-color: var(--accent);
+  background: rgba(0,123,255,.1);
+  box-shadow: 0 0 20px rgba(0,123,255,.2);
+}
+.service-card.disabled { opacity: .3; pointer-events: none; }
+
+.price-tag {
+  background: rgba(0,123,255,.15);
+  border: 1px solid rgba(0,123,255,.3);
+  color: #60a5fa;
+  font-weight: 800; font-size: .85rem;
+  padding: 3px 10px; border-radius: 99px;
+  white-space: nowrap;
+}
+
+/* ══════════════════════════════════════════════
+   TOTAL BOX
+══════════════════════════════════════════════ */
+#totalBox {
+  border-radius: 16px;
+  transition: all .5s ease;
+  background: rgba(0,123,255,.08);
+  border: 1px solid rgba(0,123,255,.25);
+}
+
+/* ══════════════════════════════════════════════
+   BUTTONS & INPUTS
+══════════════════════════════════════════════ */
+.glow-btn {
+  box-shadow: 0 0 18px var(--accent-glow);
+  transition: box-shadow .3s, transform .2s, background .3s;
+}
+.glow-btn:hover {
+  box-shadow: 0 0 32px var(--accent-glow);
+  transform: translateY(-2px);
+}
+.glow-blue { box-shadow: 0 0 40px var(--accent-glow), 0 0 80px rgba(0,123,255,.1); }
+
+input:focus, textarea:focus, select:focus {
+  outline: none;
+  border-color: var(--accent) !important;
+  box-shadow: 0 0 0 3px var(--accent-glow);
+}
+
+.spinner {
+  border: 3px solid rgba(255,255,255,.15);
+  border-top-color: var(--accent);
+  border-radius: 50%; width: 22px; height: 22px;
+  animation: spin .7s linear infinite;
+}
+
+.file-zone {
+  border: 2px dashed rgba(0,123,255,.35);
+  transition: border-color .3s, background .3s;
+}
+.file-zone:hover { border-color: var(--accent); background: rgba(0,123,255,.05); }
+
+.badge-mini {
+  font-size: .62rem; font-weight: 700;
+  letter-spacing: .07em; padding: 2px 7px;
+  border-radius: 99px; text-transform: uppercase;
+  display: inline-block; margin-top: 4px;
+}
+
+/* ══════════════════════════════════════════════
+   MIKEL PANEL
+══════════════════════════════════════════════ */
+#mikelPanel { display: none; }
+#mikelPanel.visible { display: block; }
+
+.custom-input {
+  background: rgba(255,255,255,.05);
+  border: 1px solid rgba(255,255,255,.12);
+  border-radius: 10px; padding: 8px 12px;
+  color: #fff; font-size: .82rem; width: 100%;
+}
+.custom-input:focus { outline: none; border-color: #a855f7; }
+
+.sync-code {
+  background: #0a0a0a;
+  border: 1px solid rgba(168,85,247,.4);
+  border-radius: 10px; padding: 10px 14px;
+  font-family: monospace; font-size: .72rem;
+  color: #c084fc; word-break: break-all;
+  cursor: pointer;
+}
+.sync-code:hover { background: #111; }
+
+.trueno-badge {
+  background: linear-gradient(90deg,#003d6b,#001a30);
+  border: 1px solid rgba(0,212,255,.4);
+  color: #00d4ff;
+  font-size: .65rem; font-weight: 800;
+  letter-spacing: .1em; padding: 3px 10px;
+  border-radius: 99px; text-transform: uppercase;
+}
+
+/* ══════════════════════════════════════════════
+   ADMIN PANEL
+══════════════════════════════════════════════ */
+#adminPanel { display: none; }
+#adminPanel.open { display: block; }
+
+.admin-table th {
+  background: rgba(255,255,255,.05);
+  font-size: .7rem; text-transform: uppercase;
+  letter-spacing: .08em; color: #6b7280;
+  padding: 10px 12px; text-align: left;
+}
+.admin-table td {
+  font-size: .8rem;
+  border-top: 1px solid rgba(255,255,255,.05);
+  vertical-align: top; padding: 10px 12px;
+}
+.admin-table tr:hover td { background: rgba(255,255,255,.02); }
