@@ -5,8 +5,9 @@
 // ─── CONFIG ──────────────────────────────────────────────────────────────────
 const VENDOR_WA  = '593981676646';
 const ADMIN_PASS = 'blck2025admin';
-const LS_ORDERS  = 'blck_orders';
 const LS_MIKEL   = 'blck_mikel_config';
+// ↓ Pega tu URL de Google Apps Script aquí
+const SCRIPT_URL  = 'https://script.google.com/macros/s/AKfycbx_XJWgexcKGJ01y0ALyzmEAJoyZW3SWIeRPzSUzqBy_4__8jNIaTW9Xwdw6YDuK6-96Q/exec';
 
 // Costos: diseño + impresión por separado
 const COSTS = {
@@ -47,15 +48,60 @@ function norm(str) {
   return str.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 }
 
-function getOrders() {
-  try { return JSON.parse(localStorage.getItem(LS_ORDERS)) || []; }
-  catch { return []; }
+// Guarda pedido en Google Sheets (y en localStorage como respaldo)
+async function saveOrder(order) {
+  // Respaldo local inmediato
+  try {
+    const local = JSON.parse(localStorage.getItem('blck_orders_cache') || '[]');
+    local.unshift(order);
+    localStorage.setItem('blck_orders_cache', JSON.stringify(local));
+  } catch {}
+
+  // Enviar a Google Sheets
+  if (SCRIPT_URL && SCRIPT_URL !== 'PEGA_TU_URL_AQUI') {
+    try {
+      await fetch(SCRIPT_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(order),
+      });
+    } catch (err) {
+      console.warn('No se pudo guardar en Sheets:', err);
+    }
+  }
 }
 
-function saveOrder(order) {
-  const orders = getOrders();
-  orders.unshift(order);
-  localStorage.setItem(LS_ORDERS, JSON.stringify(orders));
+// Carga pedidos desde Google Sheets
+async function fetchOrders() {
+  if (!SCRIPT_URL || SCRIPT_URL === 'PEGA_TU_URL_AQUI') {
+    // Sin script configurado — usar caché local
+    try { return JSON.parse(localStorage.getItem('blck_orders_cache') || '[]'); }
+    catch { return []; }
+  }
+  try {
+    const res  = await fetch(SCRIPT_URL + '?t=' + Date.now());
+    const data = await res.json();
+    if (data.ok && data.orders) {
+      // Mapear campos del Sheet a estructura interna
+      return data.orders.map(o => ({
+        date:        o.fecha        || '',
+        nombre:      o.nombre       || '',
+        institucion: o['institución'] || o.institucion || '',
+        tematica:    o['temática']  || o.tematica || '',
+        servicio:    o.servicio     || '',
+        total:       parseFloat(o['total_($)'] || o.total || 0),
+        whatsapp:    o.whatsapp     || '',
+        nota:        o.nota         || '',
+        status:      o.estado       || 'pendiente',
+      })).reverse(); // más recientes primero
+    }
+  } catch (err) {
+    console.warn('Error leyendo Sheets:', err);
+  }
+  // Fallback a caché local
+  try { return JSON.parse(localStorage.getItem('blck_orders_cache') || '[]'); }
+  catch { return []; }
 }
 
 function getMikelConfig() {
@@ -317,8 +363,13 @@ function checkAdmin() {
   }
 }
 
-function renderAdmin() {
-  const orders = getOrders();
+async function renderAdmin() {
+  // Mostrar spinner mientras carga
+  document.getElementById('adminStats').innerHTML = '<div class="col-span-4 text-center text-gray-600 text-sm py-4">Cargando pedidos...</div>';
+  document.getElementById('ordersBody').innerHTML = '';
+  document.getElementById('emptyOrders').classList.add('hidden');
+
+  const orders = await fetchOrders();
   const totalRev = orders.reduce((s, o) => s + (o.total || 0), 0);
   const pending  = orders.filter(o => o.status === 'pendiente').length;
   const done     = orders.filter(o => o.status === 'entregado').length;
@@ -378,22 +429,20 @@ function renderAdmin() {
 }
 
 function updateOrderStatus(index, status) {
-  const orders = getOrders();
-  if (orders[index]) {
-    orders[index].status = status;
-    localStorage.setItem(LS_ORDERS, JSON.stringify(orders));
-  }
+  // En esta versión el estado se actualiza visualmente.
+  // Para persistirlo, cambia el estado directo en Google Sheets.
+  console.log('Estado cambiado a:', status, 'para índice:', index);
 }
 
 function clearOrders() {
-  if (confirm('¿Eliminar todos los pedidos? Esta acción no se puede deshacer.')) {
-    localStorage.removeItem(LS_ORDERS);
+  if (confirm('Esto limpia el caché local. Los pedidos en Google Sheets NO se borran. ¿Continuar?')) {
+    localStorage.removeItem('blck_orders_cache');
     renderAdmin();
   }
 }
 
-function exportOrders() {
-  const orders = getOrders();
+async function exportOrders() {
+  const orders = await fetchOrders();
   if (!orders.length) return alert('No hay pedidos para exportar.');
   const headers = ['Fecha','Nombre','Institución','Temática','Servicio','Total','WhatsApp','Estado'];
   const rows    = orders.map(o => [
@@ -426,7 +475,7 @@ function validateForm() {
   return true;
 }
 
-function handleSubmit() {
+async function handleSubmit() {
   if (!validateForm()) return;
 
   const btn = document.getElementById('submitBtn');
@@ -444,7 +493,7 @@ function handleSubmit() {
   const nota        = document.getElementById('totalNote').textContent;
 
   // Guardar pedido en localStorage
-  saveOrder({
+  await saveOrder({
     date: new Date().toISOString(),
     nombre, institucion, tematica,
     servicio: SVC_LABELS[selectedService],
